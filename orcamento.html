@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Livro-Caixa — Controle Financeiro</title>
+<style>
+  :root{
+    --bg:#F7F6F3;
+    --paper:#FFFFFF;
+    --ink:#1F2420;
+    --ink-soft:#5B6560;
+    --line:#DEDAD1;
+    --line-strong:#C7C2B7;
+
+    --pine:#3D5A50;
+    --pine-soft:#E7EEEA;
+    --brick:#A6503B;
+    --brick-soft:#F3E4DF;
+    --sky:#4E6E8C;
+    --sky-soft:#E6ECF2;
+    --gold:#9C7A2E;
+    --gold-soft:#F3ECDA;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:82px;
+  }
+  .mono{font-family:ui-monospace,'SF Mono',Consolas,'Roboto Mono',monospace;}
+  .num{font-family:ui-monospace,'SF Mono',Consolas,'Roboto Mono',monospace;font-variant-numeric:tabular-nums;}
+
+  header{
+    position:sticky; top:0; z-index:20;
+    background:var(--bg);
+    border-bottom:1px solid var(--line-strong);
+    padding:18px 16px 0 16px;
+  }
+  .brand{
+    display:flex; align-items:baseline; justify-content:space-between;
+    max-width:760px; margin:0 auto 14px auto;
+  }
+  .brand h1{
+    font-size:15px; letter-spacing:.14em; text-transform:uppercase;
+    font-weight:600; margin:0; color:var(--ink);
+  }
+  .brand .sub{font-size:11px; color:var(--ink-soft); letter-spacing:.05em;}
+
+  .month-tabs{
+    max-width:760px; margin:0 auto; display:flex; gap:2px;
+    overflow-x:auto; scrollbar-width:none; padding-bottom:0;
+  }
+  .month-tabs::-webkit-scrollbar{display:none;}
+  .month-tab{
+    flex:0 0 auto; padding:8px 14px; font-size:12px;
+    font-family:ui-monospace,monospace; letter-spacing:.03em;
+    background:transparent; border:1px solid var(--line-strong); border-bottom:none;
+    border-radius:6px 6px 0 0; cursor:pointer; color:var(--ink-soft);
+    white-space:nowrap;
+  }
+  .month-tab.active{background:var(--paper); color:var(--ink); font-weight:600;}
+  .month-tab.add{color:var(--pine); font-weight:600; border-style:dashed;}
+
+  main{max-width:760px; margin:0 auto; padding:20px 16px 0 16px;}
+
+  /* ---------- hero (aba Mês) ---------- */
+  .hero{
+    background:var(--paper); border:1px solid var(--line);
+    border-radius:10px; padding:20px; margin-bottom:16px;
+    display:grid; grid-template-columns:1fr; gap:14px;
+  }
+  .hero-row{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  .hero-label{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft);}
+  .hero-balance{font-size:34px; font-weight:600; letter-spacing:-.01em;}
+  .hero-balance.neg{color:var(--brick);}
+  .hero-balance.pos{color:var(--pine);}
+  .hero-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:10px;
+    border-top:1px solid var(--line); padding-top:14px;
+  }
+  .hero-cell{font-size:12px; color:var(--ink-soft);}
+  .hero-cell b{display:block; font-size:16px; font-weight:600; margin-top:2px;}
+  .hero-cell b.ganho{color:var(--sky);}
+  .hero-cell b.gasto{color:var(--brick);}
+  .income-input{
+    width:100%; font-size:15px; padding:8px 10px; border-radius:6px;
+    border:1px solid var(--line-strong); background:var(--bg); color:var(--ink);
+    font-family:ui-monospace,monospace;
+  }
+
+  section.card{
+    background:var(--paper); border:1px solid var(--line); border-radius:10px;
+    margin-bottom:14px; overflow:hidden;
+  }
+  .card-head{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:14px 16px; cursor:pointer; user-select:none;
+  }
+  .card-head-left{display:flex; align-items:baseline; gap:10px;}
+  .card-eyebrow{font-size:10px; font-family:ui-monospace,monospace; color:var(--ink-soft); letter-spacing:.05em;}
+  .card-title{font-size:14px; font-weight:600;}
+  .card-total{font-size:14px; font-weight:600;}
+  .card-total.brick{color:var(--brick);}
+  .card-total.pine{color:var(--pine);}
+  .chevron{font-size:11px; color:var(--ink-soft); margin-left:8px; transition:transform .15s;}
+  .card.open .chevron{transform:rotate(90deg);}
+  .card-body{padding:0 16px 16px 16px; display:none; border-top:1px solid var(--line);}
+  .card.open .card-body{display:block; padding-top:12px;}
+  .card-hint{font-size:12px; color:var(--ink-soft); margin:0 0 12px 0; line-height:1.5;}
+
+  .item-row{
+    display:grid; grid-template-columns:1fr auto auto; gap:8px;
+    align-items:center; padding:9px 0; border-bottom:1px solid var(--line);
+  }
+  .item-row:last-of-type{border-bottom:none;}
+  .item-name{font-size:13px;}
+  .item-cat{font-size:10px; color:var(--ink-soft); display:block; margin-top:1px;}
+  .item-value{font-size:13px; font-weight:600; text-align:right; white-space:nowrap;}
+  .item-del{background:none; border:none; color:var(--ink-soft); cursor:pointer; font-size:15px; padding:2px 4px; line-height:1;}
+  .item-del:hover{color:var(--brick);}
+
+  .add-form{display:grid; gap:8px; margin-top:12px; padding-top:12px; border-top:1px dashed var(--line-strong);}
+  .add-form .row2{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .add-form .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;}
+  input[type=text], input[type=number], select{
+    width:100%; font-size:13px; padding:9px 10px; border-radius:6px;
+    border:1px solid var(--line-strong); background:var(--bg); color:var(--ink);
+    font-family:system-ui,sans-serif;
+  }
+  input[type=number]{font-family:ui-monospace,monospace;}
+  .btn{
+    font-size:12px; font-weight:600; padding:9px 14px; border-radius:6px;
+    border:1px solid var(--ink); background:var(--ink); color:var(--paper);
+    cursor:pointer; letter-spacing:.02em;
+  }
+  .btn:hover{opacity:.85;}
+  .btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--line-strong);}
+  .btn.small{padding:6px 10px; font-size:11px;}
+  .btn.full{width:100%;}
+
+  /* ---------- fatura ---------- */
+  .fatura-box{display:grid; gap:10px; margin-bottom:10px;}
+  .fatura-line{display:flex; justify-content:space-between; font-size:12px; color:var(--ink-soft); padding:2px 0;}
+  .fatura-line b{color:var(--ink); font-weight:600;}
+  .fatura-line.total{border-top:1px solid var(--line); padding-top:8px; font-size:13px;}
+  .fatura-line.total b{font-size:15px;}
+
+  /* ---------- página cheia (Guardado / Urgências / Desejos) ---------- */
+  .page-hero{
+    border-radius:10px; padding:18px; margin-bottom:16px; text-align:center;
+  }
+  .page-hero.pine-bg{background:var(--pine-soft);}
+  .page-hero.brick-bg{background:var(--brick-soft);}
+  .page-hero.sky-bg{background:var(--sky-soft);}
+  .page-hero .amt{font-size:26px; font-weight:700;}
+  .page-hero.pine-bg .amt{color:var(--pine);}
+  .page-hero.brick-bg .amt{color:var(--brick);}
+  .page-hero.sky-bg .amt{color:var(--sky);}
+  .page-hero .lbl{font-size:11px; letter-spacing:.05em; text-transform:uppercase; margin-top:4px;}
+  .page-hero.pine-bg .lbl{color:var(--pine);}
+  .page-hero.brick-bg .lbl{color:var(--brick);}
+  .page-hero.sky-bg .lbl{color:var(--sky);}
+  .page-title{font-size:13px; font-weight:600; color:var(--ink-soft); margin:0 0 10px 2px; text-transform:uppercase; letter-spacing:.06em;}
+  .page-card{background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:16px;}
+
+  .prio-row{
+    display:grid; grid-template-columns:auto 1fr auto auto auto; gap:10px;
+    align-items:center; padding:10px 0; border-bottom:1px solid var(--line);
+  }
+  .prio-row:last-of-type{border-bottom:none;}
+  .prio-rank{
+    font-family:ui-monospace,monospace; font-size:11px; color:var(--ink-soft);
+    width:20px; text-align:center;
+  }
+  .prio-info .name{font-size:13px; font-weight:500;}
+  .prio-info .meta{font-size:10px; color:var(--ink-soft); margin-top:1px;}
+  .prio-value{font-size:13px; font-weight:600; white-space:nowrap;}
+  .prio-actions{display:flex; flex-direction:column; gap:2px;}
+  .prio-actions button, .prio-del{
+    background:none; border:none; color:var(--ink-soft); cursor:pointer;
+    font-size:12px; padding:1px 5px; line-height:1;
+  }
+  .prio-actions button:hover{color:var(--ink);}
+  .prio-del{color:var(--ink-soft); font-size:14px;}
+  .prio-del:hover{color:var(--brick);}
+  .prio-badge{
+    display:inline-block; font-size:9px; padding:2px 6px; border-radius:10px;
+    letter-spacing:.03em; font-weight:600; margin-top:2px;
+  }
+  .prio-badge.sky{background:var(--sky-soft); color:var(--sky);}
+
+  .badge{display:inline-block; font-size:9px; padding:2px 6px; border-radius:10px; letter-spacing:.03em; text-transform:uppercase; font-weight:600;}
+  .badge.gold{background:var(--gold-soft); color:var(--gold);}
+
+  .chart-wrap{display:grid; gap:8px;}
+  .chart-row{display:grid; grid-template-columns:88px 1fr 62px; gap:8px; align-items:center;}
+  .chart-cat{font-size:11px; color:var(--ink-soft);}
+  .chart-bar-bg{background:var(--bg); border-radius:4px; height:16px; overflow:hidden; border:1px solid var(--line);}
+  .chart-bar-fill{height:100%; border-radius:3px;}
+  .chart-val{font-size:11px; text-align:right;}
+  .chart-empty{font-size:12px; color:var(--ink-soft); text-align:center; padding:16px 0;}
+
+  /* ---------- navegação inferior ---------- */
+  nav.bottom-nav{
+    position:fixed; left:0; right:0; bottom:0; z-index:30;
+    background:var(--paper); border-top:1px solid var(--line-strong);
+    display:flex; padding:0 6px;
+  }
+  .nav-btn{
+    flex:1; background:none; border:none; padding:10px 4px 8px 4px;
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    cursor:pointer; color:var(--ink-soft); font-size:10.5px; letter-spacing:.02em;
+    border-top:2px solid transparent;
+  }
+  .nav-btn .dot{width:6px; height:6px; border-radius:50%; background:var(--line-strong);}
+  .nav-btn.active{color:var(--ink); font-weight:600;}
+  .nav-btn.active.mes{border-top-color:var(--ink);}
+  .nav-btn.active.guardado{border-top-color:var(--pine); color:var(--pine);}
+  .nav-btn.active.guardado .dot{background:var(--pine);}
+  .nav-btn.active.urgencias{border-top-color:var(--brick); color:var(--brick);}
+  .nav-btn.active.urgencias .dot{background:var(--brick);}
+  .nav-btn.active.desejos{border-top-color:var(--sky); color:var(--sky);}
+  .nav-btn.active.desejos .dot{background:var(--sky);}
+
+  .footer-note{font-size:11px; color:var(--ink-soft); margin:10px 0 0 0; line-height:1.6;}
+  .footer-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; margin-bottom:20px;}
+
+  .toast{
+    position:fixed; bottom:74px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:var(--paper); padding:10px 18px; border-radius:8px;
+    font-size:12px; opacity:0; transition:all .2s; pointer-events:none; z-index:50;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  select{appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235B6560'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; padding-right:28px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Livro-Caixa</h1>
+    <span class="sub">salvo neste navegador</span>
+  </div>
+  <div class="month-tabs" id="monthTabs"></div>
+</header>
+
+<main id="main"></main>
+
+<div class="toast" id="toast"></div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn mes" data-view="mes" onclick="setView('mes')"><span class="dot"></span>Mês</button>
+  <button class="nav-btn guardado" data-view="guardado" onclick="setView('guardado')"><span class="dot"></span>Guardado</button>
+  <button class="nav-btn urgencias" data-view="urgencias" onclick="setView('urgencias')"><span class="dot"></span>Urgências</button>
+  <button class="nav-btn desejos" data-view="desejos" onclick="setView('desejos')"><span class="dot"></span>Desejos</button>
+</nav>
+
+<script>
+/* ---------- estado ---------- */
+const STORAGE_KEY = 'livro_caixa_v1';
+const CATEGORIES = ['Cosméticos','Saúde','Alimentação','Transporte','Casa','Trabalho','Lazer','Outros'];
+const CAT_COLORS = {
+  'Cosméticos':'#C48792', 'Saúde':'#6E9C93', 'Alimentação':'#BFA14A', 'Transporte':'#7E92AC',
+  'Casa':'#A98B6E', 'Trabalho':'#8C7A9B', 'Lazer':'#93A05F', 'Outros':'#9C978B'
+};
+
+let state = loadState();
+let currentView = 'mes';
+let openCards = { fixos:true, parcelas:false, fatura:false, grafico:true };
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      if(!d.emergency) d.emergency = [];
+      if(!d.wishlist) d.wishlist = [];
+      if(!d.installments) d.installments = [];
+      d.wishlist.forEach(w=>{ if(w.etaMonths===undefined) w.etaMonths=''; });
+      // migração de versões antigas: garante que todo mês tenha o formato atual
+      Object.keys(d.months||{}).forEach(k=>{
+        const m = d.months[k];
+        if(!Array.isArray(m.fixedExpenses)) m.fixedExpenses = [];
+        if(!Array.isArray(m.savings)){
+          const old = Number(m.savingsAdd)||0;
+          m.savings = old ? [{id:uid(), note:'', value:old}] : [];
+          delete m.savingsAdd;
+        }
+        if(m.income===undefined) m.income='';
+        if(m.faturaTotal===undefined) m.faturaTotal='';
+        delete m.emergency; // urgências agora é global, não por mês
+      });
+      return d;
+    }
+  }catch(e){}
+  const now = new Date();
+  const key = monthKey(now.getFullYear(), now.getMonth()+1);
+  return {
+    months: { [key]: blankMonth() },
+    currentMonth: key,
+    installments: [],
+    emergency: [],   // {id, name, value, category, note} — ordem = prioridade
+    wishlist: []     // {id, name, value, category, etaMonths} — ordem = prioridade
+  };
+}
+function blankMonth(){
+  return { income:'', fixedExpenses:[], faturaTotal:'', savings:[] };
+}
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function monthKey(y,m){ return y + '-' + String(m).padStart(2,'0'); }
+function monthLabel(key){
+  const [y,m] = key.split('-').map(Number);
+  const names = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  return names[m-1] + '/' + String(y).slice(2);
+}
+function fmt(n){
+  n = Number(n)||0;
+  return 'R$ ' + n.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function nextMonthKey(key){ let [y,m]=key.split('-').map(Number); m++; if(m>12){m=1;y++;} return monthKey(y,m); }
+function sortedMonthKeys(){ return Object.keys(state.months).sort(); }
+function ensureMonth(key){
+  if(!state.months[key]){
+    const keys = sortedMonthKeys();
+    let template = [];
+    for(let i=keys.length-1;i>=0;i--){
+      if(keys[i] < key){ template = state.months[keys[i]].fixedExpenses.map(f=>({...f,id:uid()})); break; }
+    }
+    state.months[key] = blankMonth();
+    state.months[key].fixedExpenses = template;
+  }
+}
+
+/* ---------- parcelas ---------- */
+function installmentsForMonth(monthKey){
+  const res = [];
+  state.installments.forEach(p=>{
+    const idx = monthDiff(p.startKey, monthKey);
+    if(idx >= 0 && idx < p.count){
+      res.push({ id:p.id, name:p.name, category:p.category, value:p.total/p.count, parcelaAtual:idx+1, parcelaTotal:p.count });
+    }
+  });
+  return res;
+}
+function monthDiff(fromKey, toKey){
+  const [fy,fm]=fromKey.split('-').map(Number), [ty,tm]=toKey.split('-').map(Number);
+  return (ty-fy)*12 + (tm-fm);
+}
+
+/* ---------- cálculos do mês ---------- */
+function computeMonth(key){
+  const m = state.months[key];
+  const fixedTotal = m.fixedExpenses.reduce((s,f)=>s+(Number(f.value)||0),0);
+  const parcelas = installmentsForMonth(key);
+  const parcelasTotal = parcelas.reduce((s,p)=>s+p.value,0);
+  const faturaTotal = Number(m.faturaTotal)||0;
+  const resto = Math.max(0, faturaTotal - parcelasTotal);
+  const income = Number(m.income)||0;
+  const savingsAdd = m.savings.reduce((s,x)=>s+(Number(x.value)||0),0);
+  const totalGastos = fixedTotal + parcelasTotal + resto;
+  const saldo = income - totalGastos - savingsAdd;
+  return {fixedTotal, parcelas, parcelasTotal, faturaTotal, resto, income, savingsAdd, totalGastos, saldo};
+}
+function totalSavings(){
+  return sortedMonthKeys().reduce((s,k)=> s + state.months[k].savings.reduce((a,x)=>a+(Number(x.value)||0),0), 0);
+}
+function categoryTotals(key){
+  const c = computeMonth(key);
+  const m = state.months[key];
+  const totals = {}; CATEGORIES.forEach(x=>totals[x]=0);
+  m.fixedExpenses.forEach(f=> totals[f.category||'Outros'] += Number(f.value)||0);
+  c.parcelas.forEach(p=> totals[p.category||'Outros'] += p.value);
+  if(c.resto>0) totals['Outros'] += c.resto;
+  return totals;
+}
+function totalUrgencias(){ return state.emergency.reduce((s,e)=>s+(Number(e.value)||0),0); }
+function totalDesejos(){ return state.wishlist.reduce((s,w)=>s+(Number(w.value)||0),0); }
+
+/* ---------- navegação ---------- */
+window.setView = function(v){ currentView = v; render(); };
+
+/* ---------- render raiz ---------- */
+function render(){
+  renderNav();
+  renderMonthTabsVisibility();
+  if(currentView==='mes') renderMes();
+  else if(currentView==='guardado') renderGuardado();
+  else if(currentView==='urgencias') renderUrgencias();
+  else if(currentView==='desejos') renderDesejos();
+  fillStartSelect();
+  save();
+}
+function renderNav(){
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.view===currentView);
+  });
+}
+function renderMonthTabsVisibility(){
+  const wrap = document.getElementById('monthTabs');
+  const show = (currentView==='mes' || currentView==='guardado');
+  wrap.style.display = show ? 'flex' : 'none';
+  if(show) renderTabs();
+}
+function renderTabs(){
+  const el = document.getElementById('monthTabs');
+  const keys = sortedMonthKeys();
+  el.innerHTML = '';
+  keys.forEach(k=>{
+    const b = document.createElement('button');
+    b.className = 'month-tab' + (k===state.currentMonth?' active':'');
+    b.textContent = monthLabel(k);
+    b.onclick = ()=>{ state.currentMonth = k; render(); };
+    el.appendChild(b);
+  });
+  const add = document.createElement('button');
+  add.className = 'month-tab add';
+  add.textContent = '+ mês';
+  add.onclick = ()=>{
+    const last = keys[keys.length-1];
+    const nk = nextMonthKey(last);
+    ensureMonth(nk);
+    state.currentMonth = nk;
+    render();
+  };
+  el.appendChild(add);
+}
+function catOptions(selected){
+  return CATEGORIES.map(c=>`<option value="${c}" ${c===selected?'selected':''}>${c}</option>`).join('');
+}
+function cardWrap(id, eyebrow, title, totalHtml, bodyHtml){
+  const open = openCards[id];
+  return `
+  <section class="card ${open?'open':''}" id="card-${id}">
+    <div class="card-head" onclick="toggleCard('${id}')">
+      <div class="card-head-left">
+        <span class="card-eyebrow">${eyebrow}</span>
+        <span class="card-title">${title}</span>
+      </div>
+      <div style="display:flex; align-items:center;">${totalHtml}<span class="chevron">▸</span></div>
+    </div>
+    <div class="card-body">${bodyHtml}</div>
+  </section>`;
+}
+window.toggleCard = function(id){
+  openCards[id] = !openCards[id];
+  const el = document.getElementById('card-'+id);
+  if(el) el.classList.toggle('open');
+};
+
+/* ================= ABA: MÊS ================= */
+function renderMes(){
+  const key = state.currentMonth;
+  ensureMonth(key);
+  const m = state.months[key];
+  const c = computeMonth(key);
+  const main = document.getElementById('main');
+  main.innerHTML = `
+    <div class="hero">
+      <div class="hero-row"><span class="hero-label">Saldo do mês — ${monthLabel(key)}</span></div>
+      <div class="hero-balance ${c.saldo<0?'neg':'pos'}">${fmt(c.saldo)}</div>
+      <div class="hero-row" style="gap:10px; align-items:center;">
+        <span class="hero-label" style="flex:0 0 auto;">Ganhou no mês</span>
+        <input class="income-input" type="number" placeholder="0,00" value="${m.income}" oninput="updateIncome(this.value)">
+      </div>
+      <div class="hero-grid">
+        <div class="hero-cell">Ganhou no mês<b class="ganho">${fmt(c.income)}</b></div>
+        <div class="hero-cell">Total gasto no mês<b class="gasto">${fmt(c.totalGastos)}</b></div>
+        <div class="hero-cell">Obrigatórios fixos<b>${fmt(c.fixedTotal)}</b></div>
+        <div class="hero-cell">Parcelas + resto fatura<b>${fmt(c.parcelasTotal + c.resto)}</b></div>
+      </div>
+    </div>
+    ${cardFixos(m,c,key)}
+    ${cardParcelas(m,c,key)}
+    ${cardFatura(m,c,key)}
+    ${cardGrafico(key)}
+    <div class="footer-actions">
+      <button class="btn ghost small" onclick="shareBackup()">Compartilhar backup</button>
+      <button class="btn ghost small" onclick="exportBackup()">Baixar backup</button>
+      <button class="btn ghost small" onclick="document.getElementById('importFile').click()">Importar backup</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
+    </div>
+    <p class="footer-note">Os dados ficam salvos apenas neste navegador. Use "Compartilhar backup" pra mandar direto pro Dropbox, Mega ou onde preferir — se limpar o cache ou trocar de dispositivo, é esse arquivo que restaura tudo.</p>
+  `;
+}
+function cardFixos(m,c,key){
+  const rows = m.fixedExpenses.map(f=>`
+    <div class="item-row">
+      <div><span class="item-name">${f.name}</span><span class="item-cat">${f.category||'Outros'}</span></div>
+      <span class="item-value">${fmt(f.value)}</span>
+      <button class="item-del" onclick="delFixed('${f.id}')">✕</button>
+    </div>`).join('') || `<p class="card-hint">Nenhum gasto obrigatório cadastrado ainda. Estes são os que você paga TODO mês, sem exceção.</p>`;
+  return cardWrap('fixos','01 · Piso do mês','Gastos obrigatórios fixos',
+    `<span class="card-total brick">${fmt(c.fixedTotal)}</span>`,
+    `<p class="card-hint">Essa lista se repete automaticamente todo mês novo — edite aqui quando o valor mudar.</p>
+    ${rows}
+    <div class="add-form">
+      <input type="text" id="fx-name" placeholder="Nome (ex: MEI, corte de cabelo...)">
+      <div class="row2">
+        <input type="number" id="fx-value" placeholder="Valor 0,00">
+        <select id="fx-cat">${catOptions()}</select>
+      </div>
+      <button class="btn full" onclick="addFixed()">Adicionar obrigatório</button>
+    </div>`);
+}
+window.addFixed = function(){
+  const name = document.getElementById('fx-name').value.trim();
+  const value = document.getElementById('fx-value').value;
+  const category = document.getElementById('fx-cat').value;
+  if(!name || !value) return toast('Preencha nome e valor');
+  state.months[state.currentMonth].fixedExpenses.push({id:uid(), name, value, category});
+  render();
+};
+window.delFixed = function(id){
+  const m = state.months[state.currentMonth];
+  m.fixedExpenses = m.fixedExpenses.filter(f=>f.id!==id);
+  render();
+};
+
+function cardParcelas(m,c,key){
+  const rows = c.parcelas.map(p=>`
+    <div class="item-row">
+      <div><span class="item-name">${p.name} <span class="badge gold">${p.parcelaAtual}/${p.parcelaTotal}</span></span><span class="item-cat">${p.category||'Outros'}</span></div>
+      <span class="item-value">${fmt(p.value)}</span>
+      <button class="item-del" onclick="delInstallment('${p.id}')" title="Remove a compra inteira">✕</button>
+    </div>`).join('') || `<p class="card-hint">Nenhuma compra parcelada ativa neste mês.</p>`;
+  return cardWrap('parcelas','02 · Rastreadas','Compras parceladas relevantes',
+    `<span class="card-total">${fmt(c.parcelasTotal)}</span>`,
+    `<p class="card-hint">Cadastre só as compras que valem a pena rastrear. O valor se distribui sozinho pelos meses seguintes.</p>
+    ${rows}
+    <div class="add-form">
+      <input type="text" id="ins-name" placeholder="Nome (ex: perfume, celular...)">
+      <div class="row3">
+        <input type="number" id="ins-value" placeholder="Valor total">
+        <input type="number" id="ins-count" placeholder="Nº parcelas" min="1" value="1">
+        <select id="ins-cat">${catOptions()}</select>
+      </div>
+      <select id="ins-start"></select>
+      <button class="btn full" onclick="addInstallment()">Adicionar compra</button>
+    </div>`);
+}
+function fillStartSelect(){
+  const sel = document.getElementById('ins-start');
+  if(!sel) return;
+  const keys = sortedMonthKeys();
+  sel.innerHTML = keys.map(k=>`<option value="${k}" ${k===state.currentMonth?'selected':''}>Começa em ${monthLabel(k)}</option>`).join('');
+}
+window.addInstallment = function(){
+  const name = document.getElementById('ins-name').value.trim();
+  const total = document.getElementById('ins-value').value;
+  const count = Number(document.getElementById('ins-count').value)||1;
+  const category = document.getElementById('ins-cat').value;
+  const startKey = document.getElementById('ins-start').value;
+  if(!name || !total) return toast('Preencha nome e valor');
+  state.installments.push({id:uid(), name, total:Number(total), count, category, startKey});
+  render();
+};
+window.delInstallment = function(id){
+  state.installments = state.installments.filter(p=>p.id!==id);
+  render();
+};
+
+function cardFatura(m,c,key){
+  return cardWrap('fatura','03 · Sem duplicar','Fatura do cartão — resto',
+    `<span class="card-total">${fmt(c.resto)}</span>`,
+    `<p class="card-hint">Coloque o valor total da fatura. As parcelas já cadastradas acima são descontadas automaticamente.</p>
+    <div class="fatura-box">
+      <input type="number" placeholder="Valor total da fatura" value="${m.faturaTotal}" oninput="updateFatura(this.value)">
+      <div class="fatura-line"><span>Total da fatura</span><b>${fmt(c.faturaTotal)}</b></div>
+      <div class="fatura-line"><span>− já rastreado em parcelas</span><b>${fmt(c.parcelasTotal)}</b></div>
+      <div class="fatura-line total"><span>= resto (gasto miúdo)</span><b>${fmt(c.resto)}</b></div>
+    </div>`);
+}
+window.updateFatura = function(v){ state.months[state.currentMonth].faturaTotal = v; render(); };
+window.updateIncome = function(v){ state.months[state.currentMonth].income = v; render(); };
+
+function cardGrafico(key){
+  const totals = categoryTotals(key);
+  const max = Math.max(1, ...Object.values(totals));
+  const grand = Object.values(totals).reduce((a,b)=>a+b,0);
+  let rows;
+  if(grand===0){
+    rows = `<div class="chart-empty">Sem gastos categorizados neste mês ainda.</div>`;
+  } else {
+    rows = Object.entries(totals).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([cat,v])=>`
+        <div class="chart-row">
+          <span class="chart-cat">${cat}</span>
+          <div class="chart-bar-bg"><div class="chart-bar-fill" style="width:${(v/max*100).toFixed(0)}%;background:${CAT_COLORS[cat]}"></div></div>
+          <span class="chart-val num">${fmt(v)}</span>
+        </div>`).join('');
+  }
+  return cardWrap('grafico','04 · Onde vai o dinheiro','Panorama por categoria', '',
+    `<p class="card-hint">Soma dos obrigatórios + parcelas ativas + resto da fatura deste mês, por categoria.</p>
+    <div class="chart-wrap">${rows}</div>`);
+}
+
+/* ================= ABA: GUARDADO ================= */
+function renderGuardado(){
+  const key = state.currentMonth;
+  ensureMonth(key);
+  const m = state.months[key];
+  const rows = m.savings.map(s=>`
+    <div class="item-row">
+      <span class="item-name">${s.note || 'Guardado'}</span>
+      <span class="item-value">${fmt(s.value)}</span>
+      <button class="item-del" onclick="delSaving('${s.id}')">✕</button>
+    </div>`).join('') || `<p class="card-hint">Nada guardado em ${monthLabel(key)} ainda. Adiciona toda vez que separar um valor — mesmo pequeno, mesmo por semana.</p>`;
+
+  document.getElementById('main').innerHTML = `
+    <div class="page-hero pine-bg">
+      <div class="amt">${fmt(totalSavings())}</div>
+      <div class="lbl">total acumulado guardado</div>
+    </div>
+    <p class="page-title">Registros de ${monthLabel(key)}</p>
+    <div class="page-card">
+      <p class="card-hint" style="margin-top:0;">Esse valor entra no total acima e some do saldo do mês. O total acumulado nunca reseta — só some por aqui os lançamentos deste mês.</p>
+      ${rows}
+      <div class="add-form">
+        <input type="text" id="sv-note" placeholder="Nota (ex: guardado na semana 1)">
+        <input type="number" id="sv-value" placeholder="Valor 0,00">
+        <button class="btn full" onclick="addSaving()" style="background:var(--pine); border-color:var(--pine);">Adicionar ao guardado</button>
+      </div>
+    </div>
+  `;
+}
+window.addSaving = function(){
+  const note = document.getElementById('sv-note').value.trim();
+  const value = document.getElementById('sv-value').value;
+  if(!value) return toast('Preencha o valor');
+  state.months[state.currentMonth].savings.push({id:uid(), note, value});
+  render();
+};
+window.delSaving = function(id){
+  const m = state.months[state.currentMonth];
+  m.savings = m.savings.filter(s=>s.id!==id);
+  render();
+};
+
+/* ================= ABA: URGÊNCIAS ================= */
+function renderUrgencias(){
+  const list = state.emergency;
+  const rows = list.map((e,i)=>`
+    <div class="prio-row">
+      <span class="prio-rank">${i+1}</span>
+      <div class="prio-info"><div class="name">${e.name}</div><div class="meta">${e.category||'Outros'}</div></div>
+      <span class="prio-value">${fmt(e.value)}</span>
+      <div class="prio-actions">
+        <button onclick="moveEmergency('${e.id}',-1)" ${i===0?'disabled style="opacity:.25"':''}>▲</button>
+        <button onclick="moveEmergency('${e.id}',1)" ${i===list.length-1?'disabled style="opacity:.25"':''}>▼</button>
+      </div>
+      <button class="prio-del" onclick="delEmergency('${e.id}')" style="grid-column:5;">✕</button>
+    </div>`).join('') || `<p class="card-hint">Nada aqui ainda. Liste o que você realmente precisa para trabalhar (ex: bota, uniforme) — o item mais urgente vai pro topo.</p>`;
+
+  document.getElementById('main').innerHTML = `
+    <div class="page-hero brick-bg">
+      <div class="amt">${fmt(totalUrgencias())}</div>
+      <div class="lbl">total aproximado necessário</div>
+    </div>
+    <p class="page-title">Lista de prioridade</p>
+    <div class="page-card">
+      <p class="card-hint" style="margin-top:0;">Não entra nos gastos do mês — é só pra você enxergar tudo que precisa, na ordem certa, e não trocar o essencial por impulso.</p>
+      ${rows}
+      <div class="add-form">
+        <input type="text" id="ur-name" placeholder="Nome (ex: bota de trabalho...)">
+        <div class="row2">
+          <input type="number" id="ur-value" placeholder="Valor aproximado">
+          <select id="ur-cat">${catOptions('Trabalho')}</select>
+        </div>
+        <button class="btn full" onclick="addEmergency()" style="background:var(--brick); border-color:var(--brick);">Adicionar à lista</button>
+      </div>
+    </div>
+  `;
+}
+window.addEmergency = function(){
+  const name = document.getElementById('ur-name').value.trim();
+  const value = document.getElementById('ur-value').value;
+  const category = document.getElementById('ur-cat').value;
+  if(!name || !value) return toast('Preencha nome e valor');
+  state.emergency.push({id:uid(), name, value, category});
+  render();
+};
+window.delEmergency = function(id){
+  state.emergency = state.emergency.filter(e=>e.id!==id);
+  render();
+};
+window.moveEmergency = function(id, dir){
+  const arr = state.emergency;
+  const idx = arr.findIndex(e=>e.id===id);
+  const newIdx = idx + dir;
+  if(newIdx<0 || newIdx>=arr.length) return;
+  [arr[idx], arr[newIdx]] = [arr[newIdx], arr[idx]];
+  render();
+};
+
+/* ================= ABA: DESEJOS ================= */
+function renderDesejos(){
+  const list = state.wishlist;
+  const rows = list.map((w,i)=>`
+    <div class="prio-row">
+      <span class="prio-rank">${i+1}</span>
+      <div class="prio-info">
+        <div class="name">${w.name}</div>
+        <div class="meta">${w.category||'Outros'}${w.etaMonths ? ' · <span class="prio-badge sky">meta: '+w.etaMonths+' meses</span>' : ''}</div>
+      </div>
+      <span class="prio-value">${fmt(w.value)}</span>
+      <div class="prio-actions">
+        <button onclick="moveWish('${w.id}',-1)" ${i===0?'disabled style="opacity:.25"':''}>▲</button>
+        <button onclick="moveWish('${w.id}',1)" ${i===list.length-1?'disabled style="opacity:.25"':''}>▼</button>
+      </div>
+      <button class="prio-del" onclick="delWish('${w.id}')" style="grid-column:5;">✕</button>
+    </div>`).join('') || `<p class="card-hint">Coisas caras, mas que valem — porque duram, ou você usa todo dia. Compare os valores e organize por prioridade.</p>`;
+
+  document.getElementById('main').innerHTML = `
+    <div class="page-hero sky-bg">
+      <div class="amt">${fmt(totalDesejos())}</div>
+      <div class="lbl">total da lista</div>
+    </div>
+    <p class="page-title">Lista fixa de investimentos pessoais</p>
+    <div class="page-card">
+      <p class="card-hint" style="margin-top:0;">Não entra nos gastos do mês. É a sua lista de "vale o investimento" — organize pela prioridade e marque uma meta de prazo se quiser.</p>
+      ${rows}
+      <div class="add-form">
+        <input type="text" id="ws-name" placeholder="Nome (ex: fone de ouvido...)">
+        <div class="row3">
+          <input type="number" id="ws-value" placeholder="Valor 0,00">
+          <select id="ws-cat">${catOptions()}</select>
+          <input type="number" id="ws-eta" placeholder="Meta (meses)" min="0">
+        </div>
+        <button class="btn full" onclick="addWish()" style="background:var(--sky); border-color:var(--sky);">Adicionar à lista</button>
+      </div>
+    </div>
+  `;
+}
+window.addWish = function(){
+  const name = document.getElementById('ws-name').value.trim();
+  const value = document.getElementById('ws-value').value;
+  const category = document.getElementById('ws-cat').value;
+  const etaMonths = document.getElementById('ws-eta').value;
+  if(!name || !value) return toast('Preencha nome e valor');
+  state.wishlist.push({id:uid(), name, value, category, etaMonths});
+  render();
+};
+window.delWish = function(id){
+  state.wishlist = state.wishlist.filter(w=>w.id!==id);
+  render();
+};
+window.moveWish = function(id, dir){
+  const arr = state.wishlist;
+  const idx = arr.findIndex(w=>w.id===id);
+  const newIdx = idx + dir;
+  if(newIdx<0 || newIdx>=arr.length) return;
+  [arr[idx], arr[newIdx]] = [arr[newIdx], arr[idx]];
+  render();
+};
+
+/* ---------- utilidades ---------- */
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function exportBackup(){
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='livro-caixa-backup.json'; a.click();
+  URL.revokeObjectURL(url); toast('Backup baixado');
+}
+async function shareBackup(){
+  try{
+    const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+    const file = new File([blob], 'livro-caixa-backup-'+new Date().toISOString().slice(0,10)+'.json', {type:'application/json'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title:'Backup Livro-Caixa'});
+      toast('Backup compartilhado');
+    } else {
+      toast('Compartilhamento indisponível aqui — use "Baixar backup"');
+    }
+  }catch(e){
+    if(e.name !== 'AbortError') toast('Não foi possível compartilhar');
+  }
+}
+function importBackup(ev){
+  const file = ev.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      if(!data.months) throw new Error('formato inválido');
+      if(!data.emergency) data.emergency=[]; if(!data.wishlist) data.wishlist=[];
+      state = data; render(); toast('Backup importado');
+    }catch(err){ toast('Arquivo inválido'); }
+  };
+  reader.readAsText(file); ev.target.value='';
+}
+
+/* ---------- init ---------- */
+ensureMonth(state.currentMonth);
+render();
+</script>
+</body>
+</html>
